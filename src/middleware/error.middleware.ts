@@ -8,10 +8,13 @@ const globalErrorHandler = (
   next: NextFunction,
 ) => {
   let statusCode = err.status || 500;
-  let message = err.message || "Internal Server Error";
+  let message = "Internal Server Error";
   if (err instanceof AppError) {
-    statusCode = err.statusCode;
-    message = err.message;
+    return res.status(err.statusCode).json({
+      success: false,
+      message: err.message,
+      errors: err.errors
+    })
   }
   res.status(statusCode).json({
     success: false,
@@ -20,3 +23,4 @@ const globalErrorHandler = (
 };
 
 export default globalErrorHandler;
+
