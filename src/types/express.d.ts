@@ -1,4 +1,5 @@
-import { Role } from "./index";
+import type { Role } from "./index";
+
 
 declare global {
   namespace Express {

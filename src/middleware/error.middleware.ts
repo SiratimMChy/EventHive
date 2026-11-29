@@ -16,6 +16,12 @@ const globalErrorHandler = (
       errors: err.errors
     })
   }
+  if (err.name === "JsonWebTokenError" || err.name === "TokenExpiredError") {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid or expired token",
+    });
+  }
   res.status(statusCode).json({
     success: false,
     message: message,
