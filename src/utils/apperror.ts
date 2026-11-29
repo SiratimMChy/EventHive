@@ -10,3 +10,5 @@ class AppError extends Error {
         this.errors=errors;
     }
 }
+
+export default AppError;
