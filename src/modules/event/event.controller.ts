@@ -3,16 +3,16 @@ import { eventService } from "./event.service";
 import sendResponse from "../../utils/sendresponse";
 
 const createEvent = async (
-  req: Request,
-  res: Response,
-  next: NextFunction,
+    req: Request,
+    res: Response,
+    next: NextFunction,
 ) => {
     try {
-        const result = await eventService.createEventIntoDB(req.body , req.user!.id);
-        sendResponse(res,{
-            statusCode:201,
+        const result = await eventService.createEventIntoDB(req.body, req.user!.id);
+        sendResponse(res, {
+            statusCode: 201,
             success: true,
-            message:"Event created Successfully",
+            message: "Event created successfully",
             data: result,
         })
     } catch (error) {
@@ -20,6 +20,32 @@ const createEvent = async (
     }
 };
 
+
+const getAllEvents = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) => {
+    try {
+        const { search } = req.query;
+        const result = await eventService.getAllEventsFromDB(search as string)
+        sendResponse(res, {
+            statusCode: 200,
+            success: true,
+            message: "Events retrieved successfully",
+            data: result,
+        })
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+
+
+
 export const eventController = {
-    createEvent
+    createEvent,
+    getAllEvents
 }
