@@ -6,4 +6,4 @@ export interface IEvent {
     location: string;
     total_seats: number;
     price: number;
-}
+}            
