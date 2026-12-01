@@ -8,11 +8,11 @@ const createBookingIntoDB = async (payload: IBooking, attendeeId: number) => {
     if (!event_id || tickets_booked == null) {
         throw new AppError(400, "Event ID and tickets booked are required.")
     }
-    if (!Number(event_id) || Number(event_id) < 1) {
+    if (!Number.isInteger(Number(event_id)) || Number(event_id) < 1) {
         throw new AppError(400, "Invalid event ID.");
     }
 
-    if (!Number(tickets_booked) || Number(tickets_booked) < 1) {
+    if (!Number.isInteger(Number(tickets_booked)) || Number(tickets_booked) < 1) {
         throw new AppError(400, "Tickets booked must be at least 1.")
     }
 
@@ -88,7 +88,7 @@ const getMyBookingsFromDB = async (attendeeId: number) => {
 
 
 const cancelBookingIntoDB = async(id: string, attendeeId: number)=>{
-  if (!Number(id) || Number(id) < 1) {
+  if (!Number.isInteger(Number(id)) || Number(id) < 1) {
         throw new AppError(400, "Invalid booking ID.");
     }
      const result = await pool.query(`SELECT * FROM bookings WHERE id = $1`, [id]);
