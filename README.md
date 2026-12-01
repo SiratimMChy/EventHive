@@ -1,22 +1,28 @@
-# EventHive Backend API
+# EventHive: Event & Ticket Booking Platform
 
-EventHive is a backend REST API for managing events and ticket bookings. Organizers can create, update, and delete their events, while users can browse events, book tickets based on available seats, view their booking history, and cancel bookings.
+EventHive is a backend API built for managing community events and ticket bookings. Organizers can post events, update seat capacity, and manage their listings, while attendees can search for events, book available seats, check their booking history, and cancel reservations when needed.
 
-**Live API:** `https://eventhive-ashy.vercel.app` 
+**Live API:** https://eventhive-ashy.vercel.app
 
 ---
 
 ## Tech Stack
 
-- Node.js & TypeScript (`strict: true`)
-- Express 5
-- PostgreSQL with native `pg` (`Pool`) and parameterized SQL queries
-- JWT (`jsonwebtoken`) & `bcryptjs` for authentication and password hashing
-- `tsup` for bundling
+| Technology | What it does here |
+| :--- | :--- |
+| Node.js | Runs the server |
+| TypeScript (`strict: true`) | Adds type safety across the codebase |
+| Express 5 | Handles routing, requests, and error middleware |
+| PostgreSQL (`pg` Pool) | Stores users, events, and bookings with parameterized SQL |
+| `jsonwebtoken` | Creates and verifies login tokens |
+| `bcryptjs` | Hashes user passwords before saving |
+| `tsup` | Bundles the project for production |
 
 ---
 
 ## Folder Structure
+
+The codebase is organized by feature (`auth`, `event`, and `booking`), where each module separates its routes, controllers, and service logic:
 
 ```text
 ├── package.json
@@ -47,20 +53,20 @@ EventHive is a backend REST API for managing events and ticket bookings. Organiz
 
 ---
 
-## Setup & Installation
+## Getting Started Locally
 
-1. Clone the repository and move into the project folder:
+1. Clone the repository and open the project folder:
    ```bash
-   git clone https://github.com/yourusername/eventhive-backend.git
-   cd eventhive-backend
+   git clone https://github.com/SiratimMChy/EventHive.git
+   cd EventHive
    ```
 
-2. Install packages:
+2. Install the dependencies:
    ```bash
    npm install
    ```
 
-3. Create a `.env` file in the project root (see `.env.example`):
+3. Create a `.env` file in the root directory using `.env.example` as a reference:
    ```env
    PORT=8000
    DATABASE_URL=postgresql://user:password@localhost:5432/eventhive
@@ -68,7 +74,7 @@ EventHive is a backend REST API for managing events and ticket bookings. Organiz
    JWT_EXPIRES_IN=7d
    ```
 
-4. Build and start the server:
+4. Run the app:
    ```bash
    # development
    npm run dev
@@ -78,17 +84,16 @@ EventHive is a backend REST API for managing events and ticket bookings. Organiz
    npm start
    ```
 
-When the server starts, `initDB()` creates the `users`, `events`, and `bookings` tables automatically if they do not exist yet.
+Once the server starts, `initDB()` automatically sets up the `users`, `events`, and `bookings` tables in PostgreSQL if they are not already created.
 
 ---
 
-## Authentication
+## How Access & Roles Work
 
-Protected routes expect a JWT in the `Authorization` header. Both `Bearer <token>` and `<token>` formats are accepted.
+Any protected route looks for a JWT in the `Authorization` header. You can pass it either as `Bearer <token>` or just `<token>`.
 
-Roles:
-- `attendee` — can browse events, book tickets, view own bookings, and cancel own bookings.
-- `organizer` — can do everything an attendee can (except booking their own events), plus create, update, and delete their own events.
+- **Attendee:** can browse and search events, book tickets, see their own booking history, and cancel their own bookings.
+- **Organizer:** can do everything an attendee does (except booking tickets for their own events), plus create, edit, and delete the events they own.
 
 ---
 
@@ -96,8 +101,22 @@ Roles:
 
 Base path: `/api/v1`
 
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/` | Public | Health check |
+| `POST` | `/api/v1/auth/signup` | Public | Register a new user |
+| `POST` | `/api/v1/auth/login` | Public | Login and get JWT token |
+| `POST` | `/api/v1/events` | Organizer | Create a new event |
+| `GET` | `/api/v1/events` | Public | Get all events (supports `?search=`) |
+| `GET` | `/api/v1/events/:id` | Public | Get single event with organizer info |
+| `PATCH` | `/api/v1/events/:id` | Organizer (Owner) | Update event details and seats |
+| `DELETE` | `/api/v1/events/:id` | Organizer (Owner) | Delete event (if no confirmed bookings) |
+| `POST` | `/api/v1/bookings` | Authenticated | Book tickets for an event |
+| `GET` | `/api/v1/bookings` | Authenticated | Get logged-in user's bookings |
+| `PATCH` | `/api/v1/bookings/:id/cancel` | Booking Owner | Cancel a booking and restore seats |
+
 ### Health Check
-- `GET /` — Public  
+- `GET /` (Public)  
   Returns `{ "success": true, "message": "EventHive API is running successfully!" }`.
 
 ---
