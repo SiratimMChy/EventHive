@@ -12,7 +12,7 @@ const createBookingIntoDB = async (payload: IBooking, attendeeId: number) => {
         throw new AppError(400, "Invalid event ID.");
     }
 
-    if (tickets_booked < 1) {
+    if (!Number(tickets_booked) || Number(tickets_booked) < 1) {
         throw new AppError(400, "Tickets booked must be at least 1.")
     }
 
