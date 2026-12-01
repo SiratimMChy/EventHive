@@ -1,0 +1,413 @@
+# EventHive Backend API
+
+EventHive is a backend REST API for managing events and ticket bookings. Organizers can create, update, and delete their events, while users can browse events, book tickets based on available seats, view their booking history, and cancel bookings.
+
+**Live API:** `https://eventhive-ashy.vercel.app` 
+
+---
+
+## Tech Stack
+
+- Node.js & TypeScript (`strict: true`)
+- Express 5
+- PostgreSQL with native `pg` (`Pool`) and parameterized SQL queries
+- JWT (`jsonwebtoken`) & `bcryptjs` for authentication and password hashing
+- `tsup` for bundling
+
+---
+
+## Folder Structure
+
+```text
+├── package.json
+├── tsconfig.json
+├── tsup.config.ts
+├── vercel.json
+├── .env.example
+└── src/
+    ├── app.ts
+    ├── server.ts
+    ├── config/
+    │   ├── db.ts
+    │   └── env.ts
+    ├── middleware/
+    │   ├── auth.middleware.ts
+    │   └── error.middleware.ts
+    ├── types/
+    │   ├── express.d.ts
+    │   └── index.ts
+    ├── utils/
+    │   ├── apperror.ts
+    │   └── sendresponse.ts
+    └── modules/
+        ├── auth/
+        ├── event/
+        └── booking/
+```
+
+---
+
+## Setup & Installation
+
+1. Clone the repository and move into the project folder:
+   ```bash
+   git clone https://github.com/yourusername/eventhive-backend.git
+   cd eventhive-backend
+   ```
+
+2. Install packages:
+   ```bash
+   npm install
+   ```
+
+3. Create a `.env` file in the project root (see `.env.example`):
+   ```env
+   PORT=8000
+   DATABASE_URL=postgresql://user:password@localhost:5432/eventhive
+   JWT_SECRET=your_jwt_secret
+   JWT_EXPIRES_IN=7d
+   ```
+
+4. Build and start the server:
+   ```bash
+   # development
+   npm run dev
+
+   # production
+   npm run build
+   npm start
+   ```
+
+When the server starts, `initDB()` creates the `users`, `events`, and `bookings` tables automatically if they do not exist yet.
+
+---
+
+## Authentication
+
+Protected routes expect a JWT in the `Authorization` header. Both `Bearer <token>` and `<token>` formats are accepted.
+
+Roles:
+- `attendee` — can browse events, book tickets, view own bookings, and cancel own bookings.
+- `organizer` — can do everything an attendee can (except booking their own events), plus create, update, and delete their own events.
+
+---
+
+## API Endpoints
+
+Base path: `/api/v1`
+
+### Health Check
+- `GET /` — Public  
+  Returns `{ "success": true, "message": "EventHive API is running successfully!" }`.
+
+---
+
+### Auth
+
+#### 1. Signup
+- **Endpoint:** `POST /api/v1/auth/signup`
+- **Access:** Public
+- **Body:** (`role` is optional and defaults to `attendee`; accepts `attendee` or `organizer`)
+  ```json
+  {
+    "name": "Sarah Connor",
+    "email": "sarah@eventhive.com",
+    "password": "securePassword123",
+    "role": "organizer"
+  }
+  ```
+- **Response (`201 Created`):**
+  ```json
+  {
+    "success": true,
+    "message": "User registered successfully",
+    "data": {
+      "id": 1,
+      "name": "Sarah Connor",
+      "email": "sarah@eventhive.com",
+      "role": "organizer",
+      "created_at": "2026-11-15T09:00:00.000Z",
+      "updated_at": "2026-11-15T09:00:00.000Z"
+    }
+  }
+  ```
+- **Errors:** `400` validation error, `409` email already exists
+
+#### 2. Login
+- **Endpoint:** `POST /api/v1/auth/login`
+- **Access:** Public
+- **Body:**
+  ```json
+  {
+    "email": "sarah@eventhive.com",
+    "password": "securePassword123"
+  }
+  ```
+- **Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "message": "Login successful",
+    "data": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "user": {
+        "id": 1,
+        "name": "Sarah Connor",
+        "email": "sarah@eventhive.com",
+        "role": "organizer"
+      }
+    }
+  }
+  ```
+- **Errors:** `400` validation error, `401` invalid email or password
+
+---
+
+### Events
+
+#### 3. Create Event
+- **Endpoint:** `POST /api/v1/events`
+- **Access:** `organizer`
+- **Headers:** `Authorization: Bearer <token>`
+- **Body:**
+  ```json
+  {
+    "title": "TypeScript Advanced Architecture",
+    "description": "Deep dive into enterprise TS patterns and modular design.",
+    "category": "tech",
+    "date": "2026-12-10T10:00:00.000Z",
+    "location": "Dhaka Tech Hub",
+    "total_seats": 50,
+    "price": 1500.00
+  }
+  ```
+- **Response (`201 Created`):**
+  ```json
+  {
+    "success": true,
+    "message": "Event created successfully",
+    "data": {
+      "id": 1,
+      "title": "TypeScript Advanced Architecture",
+      "description": "Deep dive into enterprise TS patterns and modular design.",
+      "category": "tech",
+      "date": "2026-12-10T10:00:00.000Z",
+      "location": "Dhaka Tech Hub",
+      "total_seats": 50,
+      "available_seats": 50,
+      "price": "1500.00",
+      "organizer_id": 1,
+      "created_at": "2026-11-15T10:30:00.000Z",
+      "updated_at": "2026-11-15T10:30:00.000Z"
+    }
+  }
+  ```
+- **Errors:** `400` validation error, `401` unauthorized, `403` forbidden (not an organizer)
+
+#### 4. Get All Events
+- **Endpoint:** `GET /api/v1/events` (optional query: `?search=TypeScript`)
+- **Access:** Public
+- **Notes:** Filters `title` or `description` using case-insensitive `ILIKE` when `search` is provided, ordered by `created_at` descending.
+- **Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "message": "Events retrieved successfully",
+    "data": [
+      {
+        "id": 1,
+        "title": "TypeScript Advanced Architecture",
+        "description": "Deep dive into enterprise TS patterns and modular design.",
+        "category": "tech",
+        "date": "2026-12-10T10:00:00.000Z",
+        "location": "Dhaka Tech Hub",
+        "total_seats": 50,
+        "available_seats": 50,
+        "price": "1500.00",
+        "organizer_id": 1,
+        "created_at": "2026-11-15T10:30:00.000Z",
+        "updated_at": "2026-11-15T10:30:00.000Z"
+      }
+    ]
+  }
+  ```
+
+#### 5. Get Single Event
+- **Endpoint:** `GET /api/v1/events/:id`
+- **Access:** Public
+- **Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "message": "Event retrieved successfully",
+    "data": {
+      "id": 1,
+      "title": "TypeScript Advanced Architecture",
+      "description": "Deep dive into enterprise TS patterns and modular design.",
+      "category": "tech",
+      "date": "2026-12-10T10:00:00.000Z",
+      "location": "Dhaka Tech Hub",
+      "total_seats": 50,
+      "available_seats": 50,
+      "price": "1500.00",
+      "organizer_id": 1,
+      "organizer": {
+        "id": 1,
+        "name": "Sarah Connor",
+        "email": "sarah@eventhive.com"
+      },
+      "created_at": "2026-11-15T10:30:00.000Z",
+      "updated_at": "2026-11-15T10:30:00.000Z"
+    }
+  }
+  ```
+- **Errors:** `400` invalid id, `404` event not found
+
+#### 6. Update Event
+- **Endpoint:** `PATCH /api/v1/events/:id`
+- **Access:** `organizer` (owner of the event)
+- **Headers:** `Authorization: Bearer <token>`
+- **Body:** At least one of `title`, `description`, `category`, `date`, `location`, `total_seats`, `price`.
+  ```json
+  {
+    "title": "TypeScript Masterclass",
+    "total_seats": 60
+  }
+  ```
+- **Notes:** If `total_seats` changes, `available_seats` is recalculated as `new_total_seats - sold_confirmed_tickets`. Updating `total_seats` below already sold tickets returns `400`.
+- **Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "message": "Event updated successfully",
+    "data": {
+      "id": 1,
+      "title": "TypeScript Masterclass",
+      "description": "Deep dive into enterprise TS patterns and modular design.",
+      "category": "tech",
+      "date": "2026-12-10T10:00:00.000Z",
+      "location": "Dhaka Tech Hub",
+      "total_seats": 60,
+      "available_seats": 60,
+      "price": "1500.00",
+      "organizer_id": 1,
+      "created_at": "2026-11-15T10:30:00.000Z",
+      "updated_at": "2026-11-15T11:00:00.000Z"
+    }
+  }
+  ```
+- **Errors:** `400` invalid input / empty body / seats below sold, `401` unauthorized, `403` not owner, `404` event not found
+
+#### 7. Delete Event
+- **Endpoint:** `DELETE /api/v1/events/:id`
+- **Access:** `organizer` (owner of the event)
+- **Headers:** `Authorization: Bearer <token>`
+- **Notes:** Cannot delete an event that has `confirmed` bookings (`400`). Any `cancelled` bookings for that event are deleted along with it.
+- **Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "message": "Event deleted successfully",
+    "data": null
+  }
+  ```
+- **Errors:** `400` event has confirmed bookings, `401` unauthorized, `403` not owner, `404` event not found
+
+---
+
+### Bookings
+
+#### 8. Book Tickets
+- **Endpoint:** `POST /api/v1/bookings`
+- **Access:** `attendee` or `organizer` (organizers cannot book their own events)
+- **Headers:** `Authorization: Bearer <token>`
+- **Body:**
+  ```json
+  {
+    "event_id": 1,
+    "tickets_booked": 2
+  }
+  ```
+- **Response (`201 Created`):**
+  ```json
+  {
+    "success": true,
+    "message": "Tickets booked successfully",
+    "data": {
+      "id": 1,
+      "event_id": 1,
+      "attendee_id": 2,
+      "tickets_booked": 2,
+      "total_price": "3000.00",
+      "status": "confirmed",
+      "created_at": "2026-11-15T11:15:00.000Z",
+      "updated_at": "2026-11-15T11:15:00.000Z"
+    }
+  }
+  ```
+- **Errors:** `400` validation error / past event / insufficient seats, `401` unauthorized, `403` organizer booking own event, `404` event not found
+
+#### 9. Get My Bookings
+- **Endpoint:** `GET /api/v1/bookings`
+- **Access:** Authenticated user (returns own bookings, newest first)
+- **Headers:** `Authorization: Bearer <token>`
+- **Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "message": "Bookings retrieved successfully",
+    "data": [
+      {
+        "id": 1,
+        "event": {
+          "id": 1,
+          "title": "TypeScript Masterclass",
+          "date": "2026-12-10T10:00:00.000Z",
+          "location": "Dhaka Tech Hub"
+        },
+        "tickets_booked": 2,
+        "total_price": "3000.00",
+        "status": "confirmed",
+        "created_at": "2026-11-15T11:15:00.000Z"
+      }
+    ]
+  }
+  ```
+- **Errors:** `401` unauthorized
+
+#### 10. Cancel Booking
+- **Endpoint:** `PATCH /api/v1/bookings/:id/cancel`
+- **Access:** Authenticated user (booking owner)
+- **Headers:** `Authorization: Bearer <token>`
+- **Notes:** Marks the booking as `cancelled` and returns `tickets_booked` back to the event's `available_seats`. Fails if the event has already passed (`400`) or the booking is already cancelled (`409`).
+- **Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "message": "Booking cancelled successfully",
+    "data": {
+      "id": 1,
+      "event_id": 1,
+      "attendee_id": 2,
+      "tickets_booked": 2,
+      "total_price": "3000.00",
+      "status": "cancelled",
+      "created_at": "2026-11-15T11:15:00.000Z",
+      "updated_at": "2026-11-15T12:00:00.000Z"
+    }
+  }
+  ```
+- **Errors:** `400` invalid id / event already passed, `401` unauthorized, `403` not booking owner, `404` booking not found, `409` already cancelled
+
+---
+
+## Error Format
+
+Errors return a consistent JSON structure:
+
+```json
+{
+  "success": false,
+  "message": "Error message here"
+}
+```
