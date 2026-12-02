@@ -20,6 +20,17 @@ EventHive is a backend API built for managing community events and ticket bookin
 
 ---
 
+## Features
+
+- **Authentication & Role Access:** User registration and login with `bcryptjs` password hashing and JWT tokens, giving `attendee` and `organizer` accounts separate permissions.
+- **Event Management:** Organizers can create, update, and delete their own events. Changing `total_seats` updates `available_seats` based on confirmed bookings, and events with active bookings cannot be deleted.
+- **Public Event Listing & Search:** Anyone can browse events sorted from newest to oldest, view organizer details on a single event, and search by keyword across titles and descriptions.
+- **Ticket Booking & Pricing:** Authenticated users can book tickets for upcoming events with seat availability checks, automatic `total_price` calculation, and restrictions preventing organizers from booking their own events.
+- **Booking History & Cancellation:** Users can view their booking history with event info and cancel upcoming bookings to restore seats back to the event.
+- **Database Integrity & Error Handling:** Built with parameterized `pg` queries, PostgreSQL constraints (`CHECK`, `UNIQUE`, foreign keys), and centralized error-handling middleware utilizing a custom `AppError` class.
+
+---
+
 ## Folder Structure
 
 The codebase is organized by feature (`auth`, `event`, and `booking`), where each module separates its routes, controllers, and service logic:
