@@ -2,7 +2,7 @@
 
 EventHive is a backend API built for managing community events and ticket bookings. Organizers can post events, update seat capacity, and manage their listings, while attendees can search for events, book available seats, check their booking history, and cancel reservations when needed.
 
-**Live API:** https://eventhive-ashy.vercel.app
+> **Live API:** [eventhive-ashy.vercel.app](https://eventhive-ashy.vercel.app)
 
 ---
 
